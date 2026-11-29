@@ -43,7 +43,7 @@ If neither works → install: `npm install -g @playwright/cli@latest`. Use `npx 
 >
 > Only use `Read` with `offset`/`limit` as a last resort if grep returns too little context. Never read the full file.
 
-> **Every check runs through `qa-check.mjs`, one call per check.** It checks the `--need` elements, runs the actions, reads the state, records the requests the actions sent with their responses, and writes `$EV/<id>.txt` with every command it ran. Never write an evidence file yourself and never chain your own `eval` for a verdict. Both reload rules below run inside it: `--need` gets one reload before it calls an element missing (exit 2), and `--net` names the request that carries a server value (balance, status, bonus): no matching response after the action means one reload and a second read.
+> **Every check runs through `qa-check.mjs`, one call per check.** It checks the `--need` elements, runs the actions, reads the state, records the requests the actions sent with their responses, and writes `$EV/<id>.txt` with every command it ran. Never write an evidence file yourself and never chain your own `eval` for a verdict. Both reload rules below run inside it: `--need` gets one reload before it calls an element missing (exit 2), and `--net` names the request that carries a server value (balance, status, bonus): no matching response after the action means one reload and a second read. A `NO CHANGE` line means the action changed nothing the check reads: a behaviour check with it is never ✅. When the page broke the check's precondition (a button that should start disabled was never disabled), mark it ⛔ and name the check that failed.
 >
 > ```bash
 > node <qa-check> -s qa-proj-123 --ev $EV --id d-main-1 --expect "total drops by 10% (AC2)" --do 'fill e12 CODE10' --do 'press Enter' --read "document.querySelector('[data-test-id=total]').textContent" --net cart
@@ -81,7 +81,7 @@ If neither works → install: `npm install -g @playwright/cli@latest`. Use `npx 
 > **"MISSING" NEEDS THE FULL PAGE.** Before that ❌, take a snapshot without `--depth` into `.playwright-cli/full.yml` and `grep -i` the keyword over the whole file, no `head`. Then `grep -iE "dialog|modal|cookie|popup"` it: an overlay of our own (cookie banner, promo popup, modal) that covers the element gets closed and the check runs again. Only an element absent from the full snapshot with nothing on top is missing.
 > **THREE ⛔ IN A ROW → THE ENVIRONMENT IS DOWN.** Three scenarios in a row blocked by a page that does not load, a 5xx or a timeout: stop, write the rest as `⏸ <scenario>: environment unavailable`, and say so in TEST RESULT.
 
-> **CROSS-FEATURE INTERACTION.** When verifying a new feature or a fix, do not test it in isolation. Identify functionality the change touches (entry points, dependent flows, shared components, shared state) and run at least one interaction check against each related feature. Surface any regression found there in the Jira comment under the "INTERACTION WITH RELATED FEATURES" section.
+> **CROSS-FEATURE INTERACTION.** When verifying a new feature or a fix, do not test it in isolation. Identify functionality the change touches (entry points, dependent flows, shared components, shared state) and run at least one interaction check against each related feature. Surface any regression found there in the Jira comment under the "INTERACTION WITH RELATED FEATURES" section. Each interaction check runs through `qa-check` and gets its own findings line with `(ev: <id>)`, like any other check: a line in that section without one is not proven.
 
 > **SESSION RULE:** Each issue gets its own named session derived from its key (lowercase): `PROJ-123` → `-s=qa-proj-123`. Derive the session name at the start of each issue and use it consistently for all commands throughout that issue's test. This allows multiple subagents to run in parallel without browser conflicts.
 >
@@ -282,8 +282,8 @@ Before opening the browser, analyse all extracted information and build a test p
 8. **Localization**: if the site has multiple languages, check if the tested element/text is correctly translated
 
 A toast, banner or animation disappears and proves nothing about state. Write each expected result as
-something you can check after the action: the state after a reload, or a field of the network response.
-Bad: "a "Promo code applied" toast appears". Good: "after reload the cart total shows the 10 EUR discount; the
+the state itself, without "after reload": `qa-check` picks the proof at run time.
+Bad: "a "Promo code applied" toast appears". Good: "the cart total shows the 10 EUR discount; the
 `applyPromoCode` response has `status: "APPLIED"`".
 
 The same holds for a value the action changed (a cart total, a status, a counter): the page can draw it before

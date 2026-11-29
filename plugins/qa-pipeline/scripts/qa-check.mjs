@@ -1,8 +1,11 @@
 // Runs one QA check in one call and writes its evidence item (Part 1 of evidence-audit.md):
 //   node scripts/qa/qa-check.mjs -s <session> --ev <EV dir> --id <id> --expect "<expected>" \
 //     [--need "<locator>"]... [--do "<playwright-cli command>"]... --read "<js expression>" [--net <regex>] [--shot]
-// Order: every --need, every --do, the state (--read), the requests the actions sent with their responses, and a
-// reload only when the server's answer is not visible. The two reload rules of jira-qa-cli live here, not in memory:
+// Order: every --need, the state before the actions, every --do, the state after them, the requests the actions sent
+// with their responses, and a reload only when the server's answer is not visible. A state that did not change is
+// marked NO CHANGE: the action did nothing the check reads, so a behaviour check cannot pass on it. Line breaks
+// inside a read text become spaces, the way the row reads on screen.
+// The two reload rules of jira-qa-cli live here, not in memory:
 //   - an element the check needs (--need) is missing: one reload, then still missing is a bug (exit 2);
 //   - a value the action changed is proven by the response of the request it sent. --net names the request that
 //     carries a server value; when no new request matches it, one reload and the state is read again. An action
@@ -78,6 +81,11 @@ export function networkProof(requests, before, net) {
     return { hits, reload: Boolean(net) && hits.length === 0 };
 }
 
+/** A text split over several elements reads with line breaks; on screen it is one row. */
+export function asSeen(out) {
+    return out.replace(/(?:\\[nt])+/g, ' ').replace(/ {2,}/g, ' ');
+}
+
 /** Keeps the evidence file within MAX_LINES, cutting each command output first. */
 export function formatEvidence({ expect, viewport, steps }) {
     const lines = [`EXPECTED: ${expect}`, `VIEWPORT: ${viewport}`];
@@ -116,6 +124,13 @@ function main(argv) {
         steps.push(label ? { label: `${label} ${r.label}`, out: r.out } : r);
         return r;
     };
+    const read = (label) => {
+        const r = cli(o.session, ['eval', o.read]);
+        ok &&= r.ok;
+        r.out = asSeen(r.out);
+        steps.push({ label: `${label} ${r.label}`, out: r.out });
+        return r;
+    };
     let missing = false;
     for (const loc of o.need) {
         if (cli(o.session, ['eval', 'e => e.tagName', loc]).ok) {
@@ -129,9 +144,11 @@ function main(argv) {
         missing ||= !again.ok;
     }
     const before = Math.max(0, ...parseRequests(cli(o.session, ['requests']).out).map((r) => r.n));
+    const was = !missing && o.do.length ? read('state before action:') : null;
     if (!missing) for (const d of o.do) if (!run(splitArgs(d)).ok) break;
     if (ok && !missing) {
-        run(['eval', o.read], 'state after action:');
+        const now = read('state after action:');
+        if (was && was.out.trim() === now.out.trim()) steps.push({ label: 'NO CHANGE: the state before and after the action is the same', out: '' });
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500); // let the action's requests land
         const net = cli(o.session, ['requests']);
         const { hits, reload } = networkProof(parseRequests(net.out), before, o.net);
@@ -142,7 +159,7 @@ function main(argv) {
         }
         if (reload) {
             run(['reload']);
-            run(['eval', o.read], 'state after reload:');
+            read('state after reload:');
         }
         if (o.shot) run(['screenshot', `--filename=${join(o.ev, `${o.id}.png`)}`]);
     }

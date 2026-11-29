@@ -62,13 +62,11 @@ not in each test case separately.
 
 ## Proof in the expected result
 
-A toast, banner or animation disappears and proves nothing about state. The expected result names what
-can be checked after the action: the state after a page reload or a field of the network response. The same
-for a value the action changed (cart total, status, counter): the page can draw it before the server
-agreed.
+A toast, banner or animation disappears and proves nothing about state. The expected result names the state
+itself: "the cart total shows the 10 EUR discount", not "a toast appears". Do not write "after reload" into it: `qa-check` picks the proof at run time (the response of the request the action sent, one reload when a server value has no visible response, or the page read when the action sent no request).
 
 - Bad: "a toast 'Promo code applied' appears".
-- Good: "after reload the cart total shows the 10 EUR discount; the `applyPromoCode` response has `status: "APPLIED"`".
+- Good: "the cart total shows the 10 EUR discount; the `applyPromoCode` response has `status: "APPLIED"`".
 
 ## Quality rules
 

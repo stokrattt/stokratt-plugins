@@ -34,6 +34,12 @@ Generated: <YYYY-MM-DD>
 
 - [ ] **LOC-1** <locale check>
 - [ ] **INT-1** <integration check>
+
+## Interaction with adjacent functions
+
+> Required even when the requirements say nothing about it: at least one item per adjacent function the change touches.
+
+- [ ] **INT-2** <action in the adjacent function → result in the changed one> _(behavioral · Integration)_
 ```
 
 ## Rules

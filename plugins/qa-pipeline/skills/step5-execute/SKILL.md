@@ -25,7 +25,7 @@ The plan already lives in `test-cases.md`. Re-deriving it from Jira or from chat
 
 - **`--raw` on every navigation/interaction command:** `goto`, `click`, `fill`, `type`, `press`, `resize`, `mousewheel`, `reload`, `hover`, `check`, `uncheck`, `select`. This strips page status / generated code / snapshot noise from stdout.
 - **Snapshots:** `playwright-cli -s=<sess> --raw snapshot --depth=3 > .playwright-cli/snap.yml && grep -i "keyword" .playwright-cli/snap.yml | head -5`. Never run a bare snapshot; never use `--filename` (use `>` redirect). Only `Read` the file with offset/limit as a last resort.
-- **Every check runs through `qa-check.mjs`, one call per check** (usage and path in `jira-qa-cli` TOKEN RULES). It checks the `--need` elements, runs the actions, reads the state, records the requests the actions sent, and writes `$EV/<id>.txt` with every command. Never write an evidence file yourself.
+- **Every check runs through `qa-check.mjs`, one call per check** (usage and path in `jira-qa-cli` TOKEN RULES). It checks the `--need` elements, runs the actions, reads the state, records the requests the actions sent, and writes `$EV/<id>.txt` with every command. Never write an evidence file yourself. A `NO CHANGE` line means the action changed nothing the check reads: a behaviour check with it is never ✅. When the page broke the check's precondition (a button that should start disabled was never disabled), mark it ⛔ and name the check that failed.
 - **CSS/role selectors first**: try a role/CSS selector before a snapshot cycle to save commands.
 - **`eval --raw` for read-only extraction only** (e.g. hreflangs, page title). Never for interactions.
 - **Never load `mcp__playwright__*` tools**: they conflict with playwright-cli and waste tokens.
@@ -34,7 +34,7 @@ The plan already lives in `test-cases.md`. Re-deriving it from Jira or from chat
 - **Test URL = the Environment URL from context.md only** for the first `open`/`goto`. URLs in the description are reference-only. After the initial open, in-site clicks are fine.
 - **Missing element -> reload ONCE, then FAIL.** One `--raw reload` after cookie/auth settles; if still absent -> the TC is `FAIL` (❌), not `BLOCKED`.
 - **"Missing" needs the full page.** Before that ❌, take a snapshot without `--depth` into `.playwright-cli/full.yml` and `grep -i` the keyword over the whole file, no `head`. Then `grep -iE "dialog|modal|cookie|popup"` it: an overlay of the site itself (cookie banner, promo popup, modal) that covers the element gets closed and the check runs again. Only an element absent from the full snapshot with nothing on top is missing.
-- **Cross-feature interaction:** run the interaction checks the test cases include (TC-INT-\*, related-module TCs); don't test in isolation.
+- **Cross-feature interaction:** run the interaction checks the test cases include (TC-INT-\*, related-module TCs); don't test in isolation. Each interaction check runs through `qa-check` and gets its own findings line with `(ev: <id>)`, like any other check: a line in that section without one is not proven. The draft's interaction section lists only interaction TCs that ran, each with its `(ev: <id>)`; when none ran, the section says `не перевірялось`, never a ✅ written from memory.
 
 ## Step 0: Start the clock
 

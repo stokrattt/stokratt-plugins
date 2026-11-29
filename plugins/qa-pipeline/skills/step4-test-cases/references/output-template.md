@@ -51,5 +51,5 @@ Coverage level: <Standard | Extended>
 - One TC = one behavior. Do not combine.
 - Test data: concrete values, not "some value".
 - Expected result: only from the requirement/checklist. If undefined -> `Expected result not defined in the requirements`.
-- A toast is not proof: the expected result names the state after reload or the network response. The same for a value the action changed (cart total, status, counter).
+- A toast is not proof: the expected result names the state itself, without "after reload". `qa-check` picks the proof.
 - For cross-platform / LOC / INT checklist items (CP-/LOC-/INT-) use the same format with the matching id (e.g. `TC-CP-1`).

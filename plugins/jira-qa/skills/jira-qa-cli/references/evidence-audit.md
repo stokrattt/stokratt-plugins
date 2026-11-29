@@ -73,6 +73,7 @@ Draft:
     - no `(ev: <id>)` or no file;
     - `EXPECTED` is a behaviour, and the output only shows the page loaded or the element exists;
     - the output contradicts `EXPECTED`;
+    - `EXPECTED` is a behaviour and the output carries `NO CHANGE`: the action changed nothing;
     - the output shows only a toast, banner or animation, with no state after a reload and no
       network response: a toast proves nothing about state;
     - `EXPECTED` is a value the action changed (a cart total, a status, a counter, a list), and the output

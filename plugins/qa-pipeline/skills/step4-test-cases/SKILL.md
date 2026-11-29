@@ -27,9 +27,8 @@ selection, coverage levels, EP/BVA rules.
 - **Structural checks are not full TCs.** Items tagged `structural` in the checklist go into a compact "Structural checks" section (one checkbox line each, with REQ-ID). Only `behavioral` items become full TCs. This is the main lever against TC bloat: do NOT expand presence/type/label checks into scripted cases.
 - **Explicit test data.** State concrete values (e.g. quantity = 11, email = `invalid@`). No vague "some value".
 - **Traceability.** Each TC id mirrors its checklist item: `REQ-1.2` -> `TC-REQ-1.2`.
-- **A toast is not proof.** The expected result names a state that survives a reload, or a network response. "Toast
-  'Promo code applied'" alone is not an expected result; "after reload the cart total shows the 10 EUR discount" is. The same goes for a
-  value the action changed: "the header shows 10 EUR" right after the click is not proof, the page can draw it first.
+- **A toast is not proof.** The expected result names the state itself, such as "the cart total shows the 10 EUR discount", never "a toast appears".
+  Do not write "after reload" into it: `qa-check` picks the proof at run time (the response of the request the action sent, one reload when a server value has no visible response, or the page read when the action sent no request).
 
 ## Step 0: Start the clock
 
