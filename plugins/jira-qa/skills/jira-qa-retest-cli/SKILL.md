@@ -11,7 +11,7 @@ Arguments: `<issue-key>` (required, e.g. `/jira-qa-retest-cli PROJ-123`).
 **Prerequisites:**
 
 - An Atlassian (Jira) MCP server must be connected.
-- `playwright-cli` must be available globally or via `npx playwright-cli`.
+- `playwright-cli` 0.1.25+: run the CLI setup check of `jira-qa-cli`; `needs 0.1.25+` → stop and ask the human to run `npm install -g @playwright/cli@latest`.
 - `tested_tasks/<ISSUE_KEY>.md` must exist (created by a prior `/jira-qa-cli`, `/jira-qa`, or `/jira-qa-parallel-cli` run). If missing → exit with: `tested_tasks/<KEY>.md not found: first run /jira-qa-cli <KEY> to capture the baseline.`
 
 **Comment language:** write the Jira comment in the language of the ticket (its description and comments). Translate the section headings and prose of the template in Step 7. Keep the status icons, the `[Platform]` tags, the first-line marker `Retest by Claude Code` and the `ai-qa-meta` footer exactly as written.
@@ -30,7 +30,19 @@ All rules from `jira-qa-cli` apply verbatim (read its TOKEN RULES section before
 - Never load `mcp__playwright__*` tools.
 - Session: `qa-retest-<lowercase-issue-key>` (distinct from `qa-<key>` to avoid clashing with a parallel jira-qa-cli run).
 - Never use `kill-all`: only `playwright-cli -s=<SESSION_NAME> close 2>/dev/null`.
-- **Mobile/Tablet resize → reload required.** After every resize to ≤ 1024px wide, the next command is `--raw reload`.
+- **Mobile = own session `qa-retest-<key>-m` with `--device "Galaxy S24"`, never `resize`.** `resize` keeps the desktop user agent and no touch, so a site that picks its mobile version by UA or touch still serves desktop. Switch with `state-save`/`state-load` so the user stays logged in:
+
+    ```bash
+    playwright-cli -s=qa-retest-<key> --raw eval "location.href"
+    playwright-cli -s=qa-retest-<key> --raw state-save .playwright-cli/auth-qa-retest-<key>.json
+    playwright-cli -s=qa-retest-<key>-m open --device "Galaxy S24" <url from eval> > /dev/null
+    playwright-cli -s=qa-retest-<key>-m --raw state-load .playwright-cli/auth-qa-retest-<key>.json
+    playwright-cli -s=qa-retest-<key>-m --raw reload
+    ```
+
+    `open` ignores `--raw`, hence `> /dev/null`. Every mobile command and `qa-check` call uses `-s qa-retest-<key>-m`; close it after the mobile checks.
+- **Tablet = own session `qa-retest-<key>-t` with `--device "Galaxy Tab S4 landscape"`, never `resize`.** A portrait tablet such as `resize 768 1024` gets the mobile layout on a site whose tablet layout starts at 1024px; the landscape tablet at 1138px reaches it. Same `state-save`/`state-load` switch as mobile, with `-t` in place of `-m`.
+- **Extra resize → reload required.** After every resize to ≤ 1024px wide, the next command is `--raw reload`.
 - **TEST URL → ONLY from user-confirmed retest URL** (collected in Step 2 below). Do not substitute URLs from `description`, comments or attachments. Once on the env, in-site navigation via clicks is fine.
 - **MISSING ELEMENT → reload ONCE, then bug.** Exactly one `--raw reload` after cookie/auth settles; if still absent → mark ❌ in the comment. `qa-check --need` does it (exit 2 = still absent).
 - **CROSS-FEATURE INTERACTION.** Re-use the related-features list from the baseline test plan; do not test in isolation. Each interaction check runs through `qa-check` and gets its own findings line with `(ev: <id>)`, like any other check: a line in that section without one is not proven.
@@ -164,7 +176,7 @@ Run every numbered item from the baseline test plan, in the same order, against 
 
 Coverage rules:
 
-- Desktop 1440×900, Mobile 390×844, Tablet 768×1024: required.
+- Desktop 1440×900, Mobile Galaxy S24 360×780: required. Tablet Galaxy Tab S4 landscape 1138×712 only if the baseline tested tablet.
 - If the baseline tested extra resolutions, run them too. Use Step G2/9b-style commands (with mandatory reload at ≤ 1024px).
 - Cross-feature interaction checks from the baseline: re-run them.
 - Bug reproduction step: run it explicitly so the comment can state whether the bug exists on the retest env.
@@ -193,8 +205,8 @@ RETEST RESULT:
 
 MAIN RETEST SCENARIOS:
 ✅/❌ [Desktop] <scenario: result>
-✅/❌ [Mobile 390px] <scenario: result>
-✅/❌ [Tablet 768px] <scenario: result>
+✅/❌ [Mobile Galaxy S24] <scenario: result>
+✅/❌ [Tablet Galaxy Tab S4 1138px] <scenario: result>
 
 EDGE CASES AND NEGATIVE SCENARIOS:
 ✅/❌ [Desktop] <case: result>
@@ -202,8 +214,8 @@ EDGE CASES AND NEGATIVE SCENARIOS:
 
 CROSS-PLATFORM TESTING:
 ✅/❌ [Desktop 1440px] <note>
-✅/❌ [Mobile Chrome 390px] <note>
-✅/❌ [Tablet 768px] <note>
+✅/❌ [Mobile Galaxy S24 360px] <note>
+✅/❌ [Tablet Galaxy Tab S4 1138px] <note>
 <for each entry in extras (if baseline had any):>
 ✅/❌ [<W>×<H>] <note>
 
@@ -220,8 +232,8 @@ CHECKLIST:
 ☑ Negative scenario / bug reproduction
 ☑ Edge cases and validations
 ☑ Desktop Chrome (1440px)
-☑ Mobile Chrome (390px)
-☑ Tablet (768px)
+☑ Mobile Android Chrome (Galaxy S24, 360px)
+☑ Tablet Android Chrome (Galaxy Tab S4 landscape, 1138px)
 ```
 
 **Jira comment: email only, no passwords.** Passwords go only to the local `tested_tasks/` log (gitignored).

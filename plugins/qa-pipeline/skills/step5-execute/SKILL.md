@@ -15,7 +15,7 @@ QA pipeline: **step 5 of 5, Claude Code only** (needs `Bash` + `playwright-cli`)
 
 **Read `../step1-context/references/field-maps.md`** before the Jira calls in Steps 0b and 6: it says how to resolve the `cloudId` and the field ids.
 
-**Prerequisites:** Atlassian MCP connected (for posting the comment). `playwright-cli` available. Check: `playwright-cli --version 2>/dev/null || npx --no-install playwright-cli --version`. If missing: `npm install -g @playwright/cli@latest`; use the `npx playwright-cli` prefix if only local.
+**Prerequisites:** Atlassian MCP connected (for posting the comment). `playwright-cli` 0.1.25+: check with the CLI setup check of `jira-qa-cli`; `needs 0.1.25+` -> stop before opening a browser and ask the human to run `npm install -g @playwright/cli@latest` (it may need `sudo`, which the agent cannot type). Raise 0.1.25 when this skill is updated for a newer playwright-cli.
 
 ## Why files, not chat
 
@@ -30,7 +30,19 @@ The plan already lives in `test-cases.md`. Re-deriving it from Jira or from chat
 - **`eval --raw` for read-only extraction only** (e.g. hreflangs, page title). Never for interactions.
 - **Never load `mcp__playwright__*` tools**: they conflict with playwright-cli and waste tokens.
 - **Session:** `qa-<lowercase-key>` (e.g. `PROJ-123` -> `qa-proj-123`). Use it for every command for this issue. Never `kill-all`; close per session: `playwright-cli -s=qa-<key> close 2>/dev/null`.
-- **Mobile/Tablet resize -> `--raw reload` next.** After every resize to 1024px wide or less, the next command is `--raw reload` (resize alone keeps the desktop render; use `reload`, not a fresh `goto`, to preserve cookies/session).
+- **Mobile = own session `qa-<key>-m` with `--device "Galaxy S24"`, never `resize`.** `resize` keeps the desktop user agent and no touch, so a site that picks its mobile version by UA or touch still serves desktop. The device is fixed at `open`, and `state-save`/`state-load` keep the user logged in:
+
+    ```bash
+    playwright-cli -s=qa-<key> --raw eval "location.href"
+    playwright-cli -s=qa-<key> --raw state-save .playwright-cli/auth-qa-<key>.json
+    playwright-cli -s=qa-<key>-m open --device "Galaxy S24" <url from eval> > /dev/null
+    playwright-cli -s=qa-<key>-m --raw state-load .playwright-cli/auth-qa-<key>.json
+    playwright-cli -s=qa-<key>-m --raw reload
+    ```
+
+    `open` ignores `--raw`, hence `> /dev/null`. Every mobile command and `qa-check` call uses `-s qa-<key>-m`. After the mobile TCs close it: `playwright-cli -s=qa-<key>-m --raw close`.
+- **Tablet = own session `qa-<key>-t` with `--device "Galaxy Tab S4 landscape"`, never `resize`.** A portrait tablet such as `resize 768 1024` gets the mobile layout on a site whose tablet layout starts at 1024px; the landscape tablet at 1138px reaches it. Same `state-save`/`state-load` switch as mobile, with `-t` in place of `-m`; close it after the tablet checks.
+- **Extra resize -> `--raw reload` next.** After every resize to 1024px wide or less, the next command is `--raw reload` (resize alone keeps the desktop render; use `reload`, not a fresh `goto`, to preserve cookies/session).
 - **Test URL = the Environment URL from context.md only** for the first `open`/`goto`. URLs in the description are reference-only. After the initial open, in-site clicks are fine.
 - **Missing element -> reload ONCE, then FAIL.** One `--raw reload` after cookie/auth settles; if still absent -> the TC is `FAIL` (❌), not `BLOCKED`.
 - **"Missing" needs the full page.** Before that ❌, take a snapshot without `--depth` into `.playwright-cli/full.yml` and `grep -i` the keyword over the whole file, no `head`. Then `grep -iE "dialog|modal|cookie|popup"` it: an overlay of the site itself (cookie banner, promo popup, modal) that covers the element gets closed and the check runs again. Only an element absent from the full snapshot with nothing on top is missing.
@@ -72,7 +84,7 @@ Identify the `🔹SMOKE` TC(s), the happy path of the core functionality, for th
 
 Use `AskUserQuestion`:
 
-- **Platforms**: default `Desktop 1440x900 + Mobile 390x844 + Tablet 768x1024`. Respect the Platform field if it restricts to Desktop-only or Mobile-only. Allow extra resolutions (`WxH`, comma-separated).
+- **Platforms**: default `Desktop 1440x900 + Mobile Galaxy S24 360x780`. Tablet Galaxy Tab S4 landscape 1138x712 runs only when chosen here. Respect the Platform field if it restricts to Desktop-only or Mobile-only. Allow extra resolutions (`WxH`, comma-separated).
 - **Locales**: default: auto-discover via hreflang, sample 2 or 3 (besides the main one). Allow specifying locales or skipping.
 - **Env URL**: confirm the Environment URL from context.md; allow override.
 
@@ -86,7 +98,7 @@ Open the browser (`qa-<key>` session) on the Environment URL; dismiss the cookie
 
 **Three BLOCKED in a row means the environment is down.** Three TCs in a row `BLOCKED` for a page that does not load, a 5xx or a timeout: stop, mark the rest `NOT RUN (environment unavailable)`, and say so in the first line of the summary. More TCs would fail the same way and burn the run's time.
 
-If smoke passes, execute the **Structural checks** (quick checks) and **each behavioral TC** in order, across the confirmed platforms (Desktop -> Mobile+reload -> Tablet+reload -> extras). Follow each TC's preconditions, data, and steps exactly. Record a status against its expected result, and save its evidence item to `EV` at that moment (Part 1 of `references/evidence-audit.md`; `EXPECTED` is the TC's expected result). Screenshot only final outcomes / failures. Check `--raw console error` after key actions.
+If smoke passes, execute the **Structural checks** (quick checks) and **each behavioral TC** in order, across the confirmed platforms (Desktop -> Mobile session Galaxy S24 -> Tablet session Galaxy Tab S4 landscape if chosen -> extras). Follow each TC's preconditions, data, and steps exactly. Record a status against its expected result, and save its evidence item to `EV` at that moment (Part 1 of `references/evidence-audit.md`; `EXPECTED` is the TC's expected result). Screenshot only final outcomes / failures. Check `--raw console error` after key actions.
 
 **Statuses:**
 
@@ -130,7 +142,7 @@ This local log (gitignored) records the run for later re-testing. Save it BEFORE
 ### Findings per scenario
 
 - [Desktop] TC-REQ-1.1: PASS/FAIL/QA/MANUAL/BLOCKED/NOT RUN <observation> (ev: d-tc-req-1-1)
-- [Mobile 390px] TC-REQ-1.2: PASS/FAIL <observation> (ev: m-tc-req-1-2)
+- [Mobile Galaxy S24] TC-REQ-1.2: PASS/FAIL <observation> (ev: m-tc-req-1-2)
 
 **Evidence:** <EV path>
 

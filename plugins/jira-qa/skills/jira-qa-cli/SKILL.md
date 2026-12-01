@@ -11,15 +11,15 @@ Arguments: `[issue-key]`
 - No arguments → ask the user what to test (interactive mode)
 - With issue key → test only that issue (e.g. `/jira-qa-cli PROJ-123`)
 
-**Prerequisites:** an Atlassian (Jira) MCP server must be connected in Claude Code. `playwright-cli` must be available globally or via `npx playwright-cli`.
+**Prerequisites:** an Atlassian (Jira) MCP server must be connected in Claude Code. `playwright-cli` 0.1.25+ must be available globally.
 
-**CLI setup check:** Before Step 6, verify playwright-cli is available:
+**CLI setup check:** Before Step 6, verify playwright-cli is installed and new enough:
 
 ```bash
-playwright-cli --version 2>/dev/null || npx --no-install playwright-cli --version
+v=$(playwright-cli --version 2>/dev/null | tail -1); [ "$(printf '%s\n' 0.1.25 "$v" | sort -V | head -1)" = 0.1.25 ] && echo "playwright-cli $v ok" || echo "playwright-cli ${v:-missing}: needs 0.1.25+"
 ```
 
-If neither works → install: `npm install -g @playwright/cli@latest`. Use `npx playwright-cli` prefix if only local version is available.
+`needs 0.1.25+` → stop before opening a browser and ask the human to run `npm install -g @playwright/cli@latest` (it may need `sudo`, which the agent cannot type). Raise 0.1.25 when this skill is updated for a newer playwright-cli.
 
 **Comment language:** write the Jira comment and the bug drafts in the language of the ticket (its description and comments). Translate the section headings and prose of the templates below. Keep these exactly as written, because the skip rules and the draft checker read them: the status icons, the `[Platform]` tags, the first-line marker `Tested by Claude Code` and the `ai-qa-meta` footer.
 
@@ -66,10 +66,12 @@ If neither works → install: `npm install -g @playwright/cli@latest`. Use `npx 
 
 > **Do not load `mcp__playwright__*` tools.** They conflict with playwright-cli, cause "Browser already in use" errors, and waste tokens.
 
-> **Mobile/Tablet resize → reload required.** After every `resize` to ≤ 1024px wide, the next command is `--raw reload`. Resize alone does not trigger mobile emulation (UA, DPR and media-query assets are decided on first render). Without a reload the page keeps its desktop render and the mobile check is invalid. Use `reload`, not a fresh `goto`, to preserve cookies and session state.
+> **Mobile and tablet = own sessions with `--device`, never `resize`.** Mobile is `--device "Galaxy S24"`, tablet is `--device "Galaxy Tab S4 landscape"`. `resize` keeps the desktop user agent and no touch, so a site that picks its mobile version by UA or touch still serves desktop. A portrait tablet such as `resize 768 1024` gets the mobile layout on a site whose tablet layout starts at 1024px; the landscape tablet at 1138px reaches it. Steps 8 and 9 show the switch.
+
+> **Extra resize → reload required.** After every `resize` to ≤ 1024px wide, the next command is `--raw reload`. Without a reload the page keeps its desktop render and the check is invalid. Use `reload`, not a fresh `goto`, to preserve cookies and session state.
 >
 > ```bash
-> playwright-cli -s=qa-proj-123 --raw resize 390 844
+> playwright-cli -s=qa-proj-123 --raw resize 1024 1366
 > playwright-cli -s=qa-proj-123 --raw reload
 > ```
 
@@ -101,7 +103,7 @@ If neither works → install: `npm install -g @playwright/cli@latest`. Use `npx 
 
 ## What this skill does
 
-Fetches "Need QA" Jira issues, opens the environment URL from the issue's Environment field in a real browser via `playwright-cli`, runs a full test suite (desktop + mobile + tablet), shows a structured comment draft for approval, then posts the comment to Jira. Never changes issue status.
+Fetches "Need QA" Jira issues, opens the environment URL from the issue's Environment field in a real browser via `playwright-cli`, runs a full test suite (desktop + mobile, tablet on request), shows a structured comment draft for approval, then posts the comment to Jira. Never changes issue status.
 
 ---
 
@@ -130,14 +132,15 @@ Fetches "Need QA" Jira issues, opens the environment URL from the issue's Enviro
 
 **Question 3:**
 
-- Question: `"Extra resolutions (besides the standard Desktop 1440×900, Mobile 390×844, Tablet 768×1024)?"`
-- Header: `"Extra res."`
+- Question: `"Platforms (standard: Desktop 1440×900 + Mobile Galaxy S24 360×780)?"`
+- Header: `"Platforms"`
 - Options:
-    1. **"Standard only"**, description: `"Desktop 1440×900 + Mobile 390×844 + Tablet 768×1024"`
-    2. **"Add my own"**, description: `"Enter comma-separated in Other (e.g. 1920×1080, 360×740, 1024×1366)"`
+    1. **"Standard only"**, description: `"Desktop 1440×900 + Mobile Galaxy S24 360×780"`
+    2. **"Standard + Tablet"**, description: `"Add Tablet Galaxy Tab S4 landscape 1138×712"`
+    3. **"Add my own"**, description: `"Enter comma-separated in Other (e.g. 1920×1080, 360×740, 1024×1366)"`
 
 Save the answer to question 2 as `include_test_cases` (true/false), used in Step 11.
-Save the answer to question 3 as `extra_resolutions`: an array of `{width, height}` parsed from the Other input (accept formats `WxH`, `W×H`, `W x H`). Empty array if option 1 selected. Run an extra check pass for each entry after Step 9, see Step 9b.
+Save the answer to question 3 as `include_tablet` (true only for option 2) and `extra_resolutions`: an array of `{width, height}` parsed from the Other input (accept formats `WxH`, `W×H`, `W x H`). Empty array if option 1 or 2 selected. Run an extra check pass for each entry after Step 9, see Step 9b.
 
 After the user answers question 1:
 
@@ -377,14 +380,19 @@ For element state, snapshot exposes ARIA attributes (`[pressed]`, `[selected]`, 
 
 ---
 
-## Step 8: Test on Mobile (Chrome)
+## Step 8: Test on Mobile (Android Chrome, Galaxy S24)
+
+Mobile runs in its own session, `qa-<issue-key>-m`. The device is fixed at `open`, so it cannot be switched on the desktop session. `state-save`/`state-load` carry cookies and localStorage over, so the user stays logged in without a second login:
 
 ```bash
-playwright-cli -s=qa-<issue-key> --raw resize 390 844
-playwright-cli -s=qa-<issue-key> --raw reload
+playwright-cli -s=qa-<issue-key> --raw eval "location.href"
+playwright-cli -s=qa-<issue-key> --raw state-save .playwright-cli/auth-qa-<issue-key>.json
+playwright-cli -s=qa-<issue-key>-m open --device "Galaxy S24" <url from eval> > /dev/null
+playwright-cli -s=qa-<issue-key>-m --raw state-load .playwright-cli/auth-qa-<issue-key>.json
+playwright-cli -s=qa-<issue-key>-m --raw reload
 ```
 
-The `reload` after `resize` is required: see the mobile/tablet resize rule in TOKEN RULES. Without it the page keeps its desktop render and the mobile check is invalid.
+`open` ignores `--raw`, hence `> /dev/null`. Every Step 8 command and every `qa-check` call uses `-s qa-<issue-key>-m`. At the end of Step 8 close it: `playwright-cli -s=qa-<issue-key>-m --raw close`. Step 9 continues on `qa-<issue-key>`.
 
 Snapshot + grep for needed elements, repeat key scenarios and bug reproduction from Step 5.
 
@@ -395,19 +403,23 @@ A layout line that claims more than the picture shows goes through `qa-check` to
 
 ## Step 9: Test on Tablet
 
-Tablet is layout-only: no need to repeat the full test plan.
+Skip this step unless `include_tablet` is true. Tablet is layout-only: no need to repeat the full test plan.
+
+Tablet runs in its own session, `qa-<issue-key>-t`, logged in through `state-load` like Step 8:
 
 ```bash
-playwright-cli -s=qa-<issue-key> --raw resize 768 1024
-playwright-cli -s=qa-<issue-key> --raw reload
-playwright-cli -s=qa-<issue-key> screenshot
-playwright-cli -s=qa-<issue-key> --raw mousewheel 0 600
-playwright-cli -s=qa-<issue-key> screenshot
+playwright-cli -s=qa-<issue-key> --raw eval "location.href"
+playwright-cli -s=qa-<issue-key> --raw state-save .playwright-cli/auth-qa-<issue-key>.json
+playwright-cli -s=qa-<issue-key>-t open --device "Galaxy Tab S4 landscape" <url from eval> > /dev/null
+playwright-cli -s=qa-<issue-key>-t --raw state-load .playwright-cli/auth-qa-<issue-key>.json
+playwright-cli -s=qa-<issue-key>-t --raw reload
+playwright-cli -s=qa-<issue-key>-t screenshot
+playwright-cli -s=qa-<issue-key>-t --raw mousewheel 0 600
+playwright-cli -s=qa-<issue-key>-t screenshot
+playwright-cli -s=qa-<issue-key>-t --raw close
 ```
 
-The `reload` after `resize` is required: see the mobile/tablet resize rule in TOKEN RULES.
-
-Inspect both screenshots for layout regressions at 768px. Only snapshot if you need a ref to reproduce a specific issue.
+`open` ignores `--raw`, hence `> /dev/null`. Inspect both screenshots for layout regressions at 1138px. Only snapshot if you need a ref to reproduce a specific issue.
 
 ---
 
@@ -487,8 +499,8 @@ TEST RESULT:
 
 MAIN TEST SCENARIOS:
 ✅/❌ [Desktop] <scenario description: result>
-✅/❌ [Mobile 390px] <scenario description: result>
-✅/❌ [Tablet 768px] <scenario description: result>
+✅/❌ [Mobile Galaxy S24] <scenario description: result>
+✅/❌ [Tablet Galaxy Tab S4 1138px] <scenario description: result>
 
 EDGE CASES AND NEGATIVE SCENARIOS:
 ✅/❌ [Desktop] <negative/edge case: result>
@@ -496,8 +508,8 @@ EDGE CASES AND NEGATIVE SCENARIOS:
 
 CROSS-PLATFORM TESTING:
 ✅/❌ [Desktop 1440px] <layout/behavior note>
-✅/❌ [Mobile Chrome 390px] <layout/behavior note>
-✅/❌ [Tablet 768px] <layout/behavior note>
+✅/❌ [Mobile Galaxy S24 360px] <layout/behavior note>
+✅/❌ [Tablet Galaxy Tab S4 1138px] <layout/behavior note>
 <for each entry in extra_resolutions:>
 ✅/❌ [<W>×<H>] <layout/behavior note>
 
@@ -520,8 +532,8 @@ CHECKLIST:
 ☑ Negative scenario / bug reproduction
 ☑ Edge cases and validations
 ☑ Desktop Chrome (1440px)
-☑ Mobile Chrome (390px)
-☑ Tablet (768px)
+☑ Mobile Android Chrome (Galaxy S24, 360px)
+☑ Tablet Android Chrome (Galaxy Tab S4 landscape, 1138px)
 ☑ Localization (all available locales)
 ```
 
@@ -622,12 +634,12 @@ Example:
 - `--raw open <url>`: open env
 - `--raw click "getByRole('button', { name: 'Login' })"`: open login popup
 - `--raw fill "input[type=email]" "<test account address>"`: type email
-- `--raw resize 390 844 && --raw reload`: switch to mobile, force re-render
+- `-s=qa-<key>-m open --device "Galaxy S24"` + `state-load`: mobile session, same user
 
 ### Findings per scenario
 
 - [Desktop] Main 1: ✅/❌ <observation> (ev: d-main-1)
-- [Mobile 390px] Bug repro: ✅/❌ <observation> (ev: m-bugrepro)
+- [Mobile Galaxy S24] Bug repro: ✅/❌ <observation> (ev: m-bugrepro)
 - ...
 
 **Evidence:** <EV path>

@@ -103,7 +103,8 @@ Q1 "Which skill should run?"
    ▸ jira-qa-retest-cli    : re-test on another environment
 
 Q2 "Platforms?"
-   ▸ Desktop 1440×900 + Mobile 390×844 + Tablet 768×1024
+   ▸ Desktop + Mobile Galaxy S24
+   ▸ Desktop + Mobile + Tablet Galaxy Tab S4 landscape
    ▸ Desktop only
    ▸ Mobile only
 
