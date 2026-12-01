@@ -533,7 +533,7 @@ CHECKLIST:
 ☑ Edge cases and validations
 ☑ Desktop Chrome (1440px)
 ☑ Mobile Android Chrome (Galaxy S24, 360px)
-☑ Tablet Android Chrome (Galaxy Tab S4 landscape, 1138px)
+☑ Tablet Android Chrome (Galaxy Tab S4 landscape, 1138px) <only if tablet ran>
 ☑ Localization (all available locales)
 ```
 
@@ -571,7 +571,7 @@ Actual result: ✅ Passed / ❌ Failed: <details>
 **Machine-readable footer (always append as the very LAST line of the comment, after the checklist and any test cases):**
 
 ```
-ai-qa-meta: minutes=<measured, see below> | platforms=<d,m,t + any extra widths> | scenarios=<executed>/<planned in Step 5> | manual=<count> | blocked=<⛔ lines> | not_executed=<⏸ lines> | verdict=<pass if top is ✅, fail if ❌, unproven if ⚠️> | kind=cli | bugs=<BUG blocks from Step 11.8>/0 | human_edits=text:0,substantive:0
+ai-qa-meta: minutes=<measured, see below> | platforms=<d,m[,t] + any extra widths> | scenarios=<executed>/<planned in Step 5> | manual=<count> | blocked=<⛔ lines> | not_executed=<⏸ lines> | verdict=<pass if top is ✅, fail if ❌, unproven if ⚠️> | kind=cli | bugs=<BUG blocks from Step 11.8>/0 | human_edits=text:0,substantive:0
 ```
 
 `minutes` is measured, not estimated: `date +%s` at the end minus the value
@@ -608,7 +608,7 @@ Write a full structured log of this test run to `tested_tasks/<ISSUE_KEY>.md` (p
 ## Test run <N> | <YYYY-MM-DD HH:MM> | <Staging|Feature|Production>
 
 **URL:** <Environment URL>
-**Component:** <component> | **Platform tested:** Desktop+Mobile+Tablet<+extras if any>
+**Component:** <component> | **Platform tested:** Desktop+Mobile<+Tablet if it ran><+extras if any>
 **Tester:** Claude Code (jira-qa-cli)
 **Session:** qa-<issue-key>
 

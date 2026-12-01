@@ -136,6 +136,7 @@ You are a QA subagent. Test Jira issue <ISSUE_KEY> and return a comment draft.
 - cloudId: <cloudId from Step 1>
 - field IDs: Environment=<id>, Platform=<id or none>, Component=<id or none>, Expected result=<id or none>
 - include_test_cases: <true|false>
+- include_tablet: <true|false>
 - test account base: <the base address and password the user gave for test registrations, or none>
 - extra_resolutions: <JSON array, e.g. [{"width":1920,"height":1080},{"width":360,"height":740}], empty array if none>
 - evidence rules: <absolute path of ../jira-qa-cli/references/evidence-audit.md, resolved from this skill's base directory>
@@ -352,7 +353,7 @@ CHECKLIST:
 ☑ Edge cases and validations
 ☑ Desktop Chrome (1440px)
 ☑ Mobile Android Chrome (Galaxy S24, 360px)
-☑ Tablet Android Chrome (Galaxy Tab S4 landscape, 1138px)
+☑ Tablet Android Chrome (Galaxy Tab S4 landscape, 1138px) <only if tablet ran>
 ☑ Localization
 ```
 
@@ -363,7 +364,7 @@ Omit sections that are fully not applicable.
 Append as the very LAST line of the comment (after the checklist and any test cases) a machine-readable footer that records AI session time for your own reporting:
 
 ```
-ai-qa-meta: minutes=<measured, see below> | platforms=<d,m,t + any extra widths> | scenarios=<executed>/<planned in Step B> | manual=<count> | blocked=<count> | verdict=<pass if top is ✅, fail if ❌, unproven if ⚠️> | kind=parallel | bugs=<BUG blocks>/0 | human_edits=text:0,substantive:0
+ai-qa-meta: minutes=<measured, see below> | platforms=<d,m[,t] + any extra widths> | scenarios=<executed>/<planned in Step B> | manual=<count> | blocked=<count> | verdict=<pass if top is ✅, fail if ❌, unproven if ⚠️> | kind=parallel | bugs=<BUG blocks>/0 | human_edits=text:0,substantive:0
 ```
 
 `minutes` is measured, not estimated: `date +%s` at the end minus the value
@@ -398,7 +399,7 @@ Before returning, write a full structured log of this run to `tested_tasks/<ISSU
 ## Test run <N> | <YYYY-MM-DD HH:MM> | <Staging|Feature|Production>
 
 **URL:** <ENV_URL>
-**Component:** <component> | **Platform tested:** Desktop+Mobile+Tablet<+extras if any>
+**Component:** <component> | **Platform tested:** Desktop+Mobile<+Tablet if it ran><+extras if any>
 **Tester:** Claude Code (jira-qa-parallel-cli)
 **Session:** <SESSION_NAME>
 

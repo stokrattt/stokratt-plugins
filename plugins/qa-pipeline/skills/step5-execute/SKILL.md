@@ -124,7 +124,7 @@ This local log (gitignored) records the run for later re-testing. Save it BEFORE
 ## Test run <N>: <YYYY-MM-DD HH:MM>: <RUN_ENV>
 
 **URL:** <Environment URL from context.md>
-**Component:** <component> | **Platform tested:** Desktop+Mobile+Tablet<+extras>
+**Component:** <component> | **Platform tested:** Desktop+Mobile<+Tablet if it ran><+extras>
 **Tester:** Claude Code (qa-pipeline:step5-execute)
 **Session:** qa-<issue-key>
 
@@ -248,7 +248,7 @@ Risk: <what can break in production, one sentence>. Release now with this risk, 
 ▸ LOCALIZATION / INTEGRATIONS
    ✅/❌ [<lang>] <url>: <loads / 404> ...
 ▸ CHECKLIST
-   ☑ Main scenarios ☑ Negative/edge ☑ Desktop ☑ Mobile ☑ Tablet
+   ☑ Main scenarios ☑ Negative/edge ☑ Desktop ☑ Mobile <☑ Tablet only if it ran>
 ```
 
 `✅` at top if the feature works / bug not reproduced; `❌` if a TC failed / bug reproduced. Omit non-applicable sections. After the run, close the session: `playwright-cli -s=qa-<issue-key> --raw close`.
@@ -256,7 +256,7 @@ Risk: <what can break in production, one sentence>. Release now with this risk, 
 **Machine-readable footer**: add as the last plain paragraph of the always-visible block (not inside a collapsed panel), for run statistics:
 
 ```
-ai-qa-meta: minutes=<total from Step 4b> | platforms=<d,m,t> | scenarios=<executed>/<total in test-cases.md> | manual=<count> | blocked=<count> | not_executed=<count> | verdict=<pass if top is ✅, fail if ❌, unproven if ⚠️> | kind=pipeline | bugs=<BUG drafts from Step 5.5>/0 | human_edits=text:0,substantive:0
+ai-qa-meta: minutes=<total from Step 4b> | platforms=<d,m[,t]> | scenarios=<executed>/<total in test-cases.md> | manual=<count> | blocked=<count> | not_executed=<count> | verdict=<pass if top is ✅, fail if ❌, unproven if ⚠️> | kind=pipeline | bugs=<BUG drafts from Step 5.5>/0 | human_edits=text:0,substantive:0
 ```
 
 `minutes` comes from Step 4b, measured. `scenarios` carries both numbers

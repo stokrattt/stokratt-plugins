@@ -95,6 +95,7 @@ Extract from the **most recent** section (last `## Test run N` or `## Retest N`,
 - Test accounts used (including passwords)
 - Bugs found
 - Extra resolutions tested (if mentioned)
+- Platforms tested (from the `**Platform tested:**` line; a section without it counts as Desktop+Mobile+Tablet)
 - Issue summary (from the top-level `# <KEY>: <summary>` line)
 
 If the file is malformed or missing required fields → show the user what's missing and ask whether to abort or proceed with partial info.
@@ -233,7 +234,7 @@ CHECKLIST:
 ☑ Edge cases and validations
 ☑ Desktop Chrome (1440px)
 ☑ Mobile Android Chrome (Galaxy S24, 360px)
-☑ Tablet Android Chrome (Galaxy Tab S4 landscape, 1138px)
+☑ Tablet Android Chrome (Galaxy Tab S4 landscape, 1138px) <only if tablet ran>
 ```
 
 **Jira comment: email only, no passwords.** Passwords go only to the local `tested_tasks/` log (gitignored).
@@ -241,7 +242,7 @@ CHECKLIST:
 Append as the very LAST line of the comment a machine-readable footer that records AI session time for your own reporting:
 
 ```
-ai-qa-meta: minutes=<measured, see below> | platforms=<d,m,t> | scenarios=<executed>/<in the baseline plan> | manual=<count> | blocked=<count> | verdict=<pass if top is ✅, fail if ❌, unproven if ⚠️> | kind=retest | bugs=0/0 | human_edits=text:0,substantive:0
+ai-qa-meta: minutes=<measured, see below> | platforms=<d,m[,t]> | scenarios=<executed>/<in the baseline plan> | manual=<count> | blocked=<count> | verdict=<pass if top is ✅, fail if ❌, unproven if ⚠️> | kind=retest | bugs=0/0 | human_edits=text:0,substantive:0
 ```
 
 `minutes` is measured, not estimated: `date +%s` at the end minus the value
@@ -267,6 +268,7 @@ Section template:
 **Based on:** Test run <last test run number> (<original env from that run>)
 **Tester:** Claude Code (jira-qa-retest-cli)
 **Session:** qa-retest-<issue-key>
+**Platform tested:** Desktop+Mobile<+Tablet if it ran><+extras if any>
 
 ### Plan (re-used from baseline)
 
