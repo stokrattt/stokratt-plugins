@@ -33,14 +33,14 @@ All rules from `jira-qa-cli` apply verbatim (read its TOKEN RULES section before
 - **Mobile = own session `qa-retest-<key>-m` with `--device "Galaxy S24"`, never `resize`.** `resize` keeps the desktop user agent and no touch, so a site that picks its mobile version by UA or touch still serves desktop. Switch with `state-save`/`state-load` so the user stays logged in:
 
     ```bash
-    playwright-cli -s=qa-retest-<key> --raw eval "location.href"
+    url=$(playwright-cli -s=qa-retest-<key> --raw eval "location.href" | tr -d '"')
     playwright-cli -s=qa-retest-<key> --raw state-save .playwright-cli/auth-qa-retest-<key>.json
-    playwright-cli -s=qa-retest-<key>-m open --device "Galaxy S24" <url from eval> > /dev/null
+    playwright-cli -s=qa-retest-<key>-m open --device "Galaxy S24" "$url" > /dev/null
     playwright-cli -s=qa-retest-<key>-m --raw state-load .playwright-cli/auth-qa-retest-<key>.json
     playwright-cli -s=qa-retest-<key>-m --raw reload
     ```
 
-    `open` ignores `--raw`, hence `> /dev/null`. Every mobile command and `qa-check` call uses `-s qa-retest-<key>-m`; close it after the mobile checks.
+    `open` ignores `--raw`, hence `> /dev/null`. Run the block in one Bash call: `$url` does not survive between calls. Every mobile command and `qa-check` call uses `-s qa-retest-<key>-m`; close it after the mobile checks.
 - **Tablet = own session `qa-retest-<key>-t` with `--device "Galaxy Tab S4 landscape"`, never `resize`.** A portrait tablet such as `resize 768 1024` gets the mobile layout on a site whose tablet layout starts at 1024px; the landscape tablet at 1138px reaches it. Same `state-save`/`state-load` switch as mobile, with `-t` in place of `-m`.
 - **Extra resize → reload required.** After every resize to ≤ 1024px wide, the next command is `--raw reload`.
 - **TEST URL → ONLY from user-confirmed retest URL** (collected in Step 2 below). Do not substitute URLs from `description`, comments or attachments. Once on the env, in-site navigation via clicks is fine.

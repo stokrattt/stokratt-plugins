@@ -33,14 +33,14 @@ The plan already lives in `test-cases.md`. Re-deriving it from Jira or from chat
 - **Mobile = own session `qa-<key>-m` with `--device "Galaxy S24"`, never `resize`.** `resize` keeps the desktop user agent and no touch, so a site that picks its mobile version by UA or touch still serves desktop. The device is fixed at `open`, and `state-save`/`state-load` keep the user logged in:
 
     ```bash
-    playwright-cli -s=qa-<key> --raw eval "location.href"
+    url=$(playwright-cli -s=qa-<key> --raw eval "location.href" | tr -d '"')
     playwright-cli -s=qa-<key> --raw state-save .playwright-cli/auth-qa-<key>.json
-    playwright-cli -s=qa-<key>-m open --device "Galaxy S24" <url from eval> > /dev/null
+    playwright-cli -s=qa-<key>-m open --device "Galaxy S24" "$url" > /dev/null
     playwright-cli -s=qa-<key>-m --raw state-load .playwright-cli/auth-qa-<key>.json
     playwright-cli -s=qa-<key>-m --raw reload
     ```
 
-    `open` ignores `--raw`, hence `> /dev/null`. Every mobile command and `qa-check` call uses `-s qa-<key>-m`. After the mobile TCs close it: `playwright-cli -s=qa-<key>-m --raw close`.
+    `open` ignores `--raw`, hence `> /dev/null`. Run the block in one Bash call: `$url` does not survive between calls. Every mobile command and `qa-check` call uses `-s qa-<key>-m`. After the mobile TCs close it: `playwright-cli -s=qa-<key>-m --raw close`.
 - **Tablet = own session `qa-<key>-t` with `--device "Galaxy Tab S4 landscape"`, never `resize`.** A portrait tablet such as `resize 768 1024` gets the mobile layout on a site whose tablet layout starts at 1024px; the landscape tablet at 1138px reaches it. Same `state-save`/`state-load` switch as mobile, with `-t` in place of `-m`; close it after the tablet checks.
 - **Extra resize -> `--raw reload` next.** After every resize to 1024px wide or less, the next command is `--raw reload` (resize alone keeps the desktop render; use `reload`, not a fresh `goto`, to preserve cookies/session).
 - **Test URL = the Environment URL from context.md only** for the first `open`/`goto`. URLs in the description are reference-only. After the initial open, in-site clicks are fine.
@@ -84,7 +84,7 @@ Identify the `🔹SMOKE` TC(s), the happy path of the core functionality, for th
 
 Use `AskUserQuestion`:
 
-- **Platforms**: default `Desktop 1440x900 + Mobile Galaxy S24 360x780`. Tablet Galaxy Tab S4 landscape 1138x712 runs only when chosen here. Respect the Platform field if it restricts to Desktop-only or Mobile-only. Allow extra resolutions (`WxH`, comma-separated).
+- **Platforms**: default `Desktop 1440x900 + Mobile Galaxy S24 360x780`. Tablet Galaxy Tab S4 landscape 1138x712 runs only when chosen here or, under `qa-orchestrator`, when the prompt's `Platforms:` line names Tablet. Respect the Platform field if it restricts to Desktop-only or Mobile-only. Allow extra resolutions (`WxH`, comma-separated).
 - **Locales**: default: auto-discover via hreflang, sample 2 or 3 (besides the main one). Allow specifying locales or skipping.
 - **Env URL**: confirm the Environment URL from context.md; allow override.
 

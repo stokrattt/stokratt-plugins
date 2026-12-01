@@ -385,14 +385,14 @@ For element state, snapshot exposes ARIA attributes (`[pressed]`, `[selected]`, 
 Mobile runs in its own session, `qa-<issue-key>-m`. The device is fixed at `open`, so it cannot be switched on the desktop session. `state-save`/`state-load` carry cookies and localStorage over, so the user stays logged in without a second login:
 
 ```bash
-playwright-cli -s=qa-<issue-key> --raw eval "location.href"
+url=$(playwright-cli -s=qa-<issue-key> --raw eval "location.href" | tr -d '"')
 playwright-cli -s=qa-<issue-key> --raw state-save .playwright-cli/auth-qa-<issue-key>.json
-playwright-cli -s=qa-<issue-key>-m open --device "Galaxy S24" <url from eval> > /dev/null
+playwright-cli -s=qa-<issue-key>-m open --device "Galaxy S24" "$url" > /dev/null
 playwright-cli -s=qa-<issue-key>-m --raw state-load .playwright-cli/auth-qa-<issue-key>.json
 playwright-cli -s=qa-<issue-key>-m --raw reload
 ```
 
-`open` ignores `--raw`, hence `> /dev/null`. Every Step 8 command and every `qa-check` call uses `-s qa-<issue-key>-m`. At the end of Step 8 close it: `playwright-cli -s=qa-<issue-key>-m --raw close`. Step 9 continues on `qa-<issue-key>`.
+`open` ignores `--raw`, hence `> /dev/null`. Run the block in one Bash call: `$url` does not survive between calls. Every Step 8 command and every `qa-check` call uses `-s qa-<issue-key>-m`. At the end of Step 8 close it: `playwright-cli -s=qa-<issue-key>-m --raw close`. Step 9 continues on `qa-<issue-key>`.
 
 Snapshot + grep for needed elements, repeat key scenarios and bug reproduction from Step 5.
 
@@ -403,14 +403,14 @@ A layout line that claims more than the picture shows goes through `qa-check` to
 
 ## Step 9: Test on Tablet
 
-Skip this step unless `include_tablet` is true. Tablet is layout-only: no need to repeat the full test plan.
+Skip this step unless `include_tablet` is true or, under `qa-orchestrator`, the prompt's `Platforms:` line names Tablet. Tablet is layout-only: no need to repeat the full test plan.
 
 Tablet runs in its own session, `qa-<issue-key>-t`, logged in through `state-load` like Step 8:
 
 ```bash
-playwright-cli -s=qa-<issue-key> --raw eval "location.href"
+url=$(playwright-cli -s=qa-<issue-key> --raw eval "location.href" | tr -d '"')
 playwright-cli -s=qa-<issue-key> --raw state-save .playwright-cli/auth-qa-<issue-key>.json
-playwright-cli -s=qa-<issue-key>-t open --device "Galaxy Tab S4 landscape" <url from eval> > /dev/null
+playwright-cli -s=qa-<issue-key>-t open --device "Galaxy Tab S4 landscape" "$url" > /dev/null
 playwright-cli -s=qa-<issue-key>-t --raw state-load .playwright-cli/auth-qa-<issue-key>.json
 playwright-cli -s=qa-<issue-key>-t --raw reload
 playwright-cli -s=qa-<issue-key>-t screenshot
@@ -419,7 +419,7 @@ playwright-cli -s=qa-<issue-key>-t screenshot
 playwright-cli -s=qa-<issue-key>-t --raw close
 ```
 
-`open` ignores `--raw`, hence `> /dev/null`. Inspect both screenshots for layout regressions at 1138px. Only snapshot if you need a ref to reproduce a specific issue.
+`open` ignores `--raw`, hence `> /dev/null`. Run the block in one Bash call: `$url` does not survive between calls. Inspect both screenshots for layout regressions at 1138px. Only snapshot if you need a ref to reproduce a specific issue.
 
 ---
 

@@ -235,25 +235,25 @@ Check JS errors after key actions: `playwright-cli -s=<SESSION_NAME> --raw conso
 Mobile runs in its own session, `<SESSION_NAME>-m`. The device is fixed at `open`. `state-save`/`state-load` carry cookies and localStorage over, so the user stays logged in:
 
 ```bash
-playwright-cli -s=<SESSION_NAME> --raw eval "location.href"
+url=$(playwright-cli -s=<SESSION_NAME> --raw eval "location.href" | tr -d '"')
 playwright-cli -s=<SESSION_NAME> --raw state-save .playwright-cli/auth-<SESSION_NAME>.json
-playwright-cli -s=<SESSION_NAME>-m open --device "Galaxy S24" <url from eval> > /dev/null
+playwright-cli -s=<SESSION_NAME>-m open --device "Galaxy S24" "$url" > /dev/null
 playwright-cli -s=<SESSION_NAME>-m --raw state-load .playwright-cli/auth-<SESSION_NAME>.json
 playwright-cli -s=<SESSION_NAME>-m --raw reload
 ```
 
-`open` ignores `--raw`, hence `> /dev/null`. Every Step F command and every `qa-check` call uses `-s <SESSION_NAME>-m`. At the end of Step F close it: `playwright-cli -s=<SESSION_NAME>-m --raw close`. Step G continues on `<SESSION_NAME>`.
+`open` ignores `--raw`, hence `> /dev/null`. Run the block in one Bash call: `$url` does not survive between calls. Every Step F command and every `qa-check` call uses `-s <SESSION_NAME>-m`. At the end of Step F close it: `playwright-cli -s=<SESSION_NAME>-m --raw close`. Step G continues on `<SESSION_NAME>`.
 
 Repeat key scenarios and bug reproduction. One screenshot per scroll position for layout checks.
 
 ## Step G: Test on Tablet (Android Chrome, Galaxy Tab S4 landscape)
 
-Skip this step unless `include_tablet` is true. Layout-only checkpoint:
+Skip this step unless `include_tablet` is true or, under `qa-orchestrator`, the prompt's `Platforms:` line names Tablet. Layout-only checkpoint:
 
 ```bash
-playwright-cli -s=<SESSION_NAME> --raw eval "location.href"
+url=$(playwright-cli -s=<SESSION_NAME> --raw eval "location.href" | tr -d '"')
 playwright-cli -s=<SESSION_NAME> --raw state-save .playwright-cli/auth-<SESSION_NAME>.json
-playwright-cli -s=<SESSION_NAME>-t open --device "Galaxy Tab S4 landscape" <url from eval> > /dev/null
+playwright-cli -s=<SESSION_NAME>-t open --device "Galaxy Tab S4 landscape" "$url" > /dev/null
 playwright-cli -s=<SESSION_NAME>-t --raw state-load .playwright-cli/auth-<SESSION_NAME>.json
 playwright-cli -s=<SESSION_NAME>-t --raw reload
 playwright-cli -s=<SESSION_NAME>-t screenshot
@@ -262,7 +262,7 @@ playwright-cli -s=<SESSION_NAME>-t screenshot
 playwright-cli -s=<SESSION_NAME>-t --raw close
 ```
 
-`open` ignores `--raw`, hence `> /dev/null`.
+`open` ignores `--raw`, hence `> /dev/null`. Run the block in one Bash call: `$url` does not survive between calls.
 
 Inspect screenshots for layout regressions. Snapshot only if you need a specific ref.
 
