@@ -752,10 +752,10 @@ When testing multiple issues: after posting each comment, show progress: "Issue 
 
 - Environment URL returns 404 or 5xx → mark ❌, write "Environment unavailable" in comment, skip to next issue
 - No steps to reproduce → test based on title and AC only, note "Steps to reproduce not provided"
-- Platform field is "Mobile" only → skip desktop and tablet
-- Platform field is "Desktop" only → skip mobile and tablet
+- Platform field or, under `qa-orchestrator`, the prompt's `Platforms:` line is "Mobile only" → skip desktop and tablet checks. The desktop session still opens: login and `state-save` run there.
+- The same with "Desktop only" → skip mobile and tablet.
+- The `Platforms:` line wins over the Platform field: it is the human's answer to Q2.
 - Figma link requires auth → note "Figma: <url> (needs access)" in comment
-- `playwright-cli` not found globally → use `npx playwright-cli` prefix for all commands
 - Browser conflict on open → close the specific session first: `playwright-cli -s=qa-<issue-key> close 2>/dev/null`, then retry
 - Snapshot too large → use `--depth=3` or target a specific element ref: `playwright-cli -s=qa-<issue-key> --raw snapshot <ref> --depth=3 > .playwright-cli/snap.yml`
 - Element not found at depth 3 → re-snapshot with `--depth=4`

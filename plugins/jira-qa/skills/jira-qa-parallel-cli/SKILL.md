@@ -137,6 +137,7 @@ You are a QA subagent. Test Jira issue <ISSUE_KEY> and return a comment draft.
 - field IDs: Environment=<id>, Platform=<id or none>, Component=<id or none>, Expected result=<id or none>
 - include_test_cases: <true|false>
 - include_tablet: <true|false>
+- platforms: <"Desktop only" | "Mobile only" | "all": the orchestrator's `Platforms:` line, "all" when run standalone>
 - test account base: <the base address and password the user gave for test registrations, or none>
 - extra_resolutions: <JSON array, e.g. [{"width":1920,"height":1080},{"width":360,"height":740}], empty array if none>
 - evidence rules: <absolute path of ../jira-qa-cli/references/evidence-audit.md, resolved from this skill's base directory>
@@ -202,6 +203,8 @@ Analyse the issue and build a test plan:
 - **"Missing" needs the full page.** Before that ❌, take a snapshot without `--depth` into `.playwright-cli/full.yml` and `grep -i` the keyword over the whole file, no `head`. Then `grep -iE "dialog|modal|cookie|popup"` it: an overlay of our own (cookie banner, promo popup, modal) that covers the element gets closed and the check runs again. Only an element absent from the full snapshot with nothing on top is missing.
 - **Three ⛔ in a row → the environment is down.** Three scenarios in a row blocked by a page that does not load, a 5xx or a timeout: stop, write the rest as `⏸ <scenario>: environment unavailable`, and say so in TEST RESULT.
 - **CROSS-FEATURE INTERACTION.** When verifying a new feature or a fix, do not test it in isolation. Identify functionality the change touches (entry points, dependent flows, shared components, shared state) and run at least one interaction check against each related feature. Surface any regression found there in the Jira comment under the "INTERACTION WITH RELATED FEATURES" section.
+
+- **Platforms.** `platforms` or the Platform field is "Mobile only" → skip the desktop checks of Step E and Step G; the browser still opens in Step D, login and `state-save` run there. "Desktop only" → skip Steps F and G. `platforms` wins over the Platform field: it is the human's answer.
 
 ## Step D: Open browser
 `<ENV_URL>` is the Environment field value only: do not substitute a URL from description/comments/AC (see test URL source rule in Step C).

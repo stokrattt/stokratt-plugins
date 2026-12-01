@@ -367,6 +367,5 @@ Print:
 ## Edge cases
 
 - Environment URL 404/5xx -> mark ❌, write "Environment unavailable" in the comment, still write the baseline.
-- Platform field "Mobile"/"Desktop" only -> skip the other platforms.
-- `playwright-cli` not global -> prefix all commands with `npx playwright-cli`.
+- Platform field or, under `qa-orchestrator`, the prompt's `Platforms:` line is "Mobile only"/"Desktop only" -> skip the other platforms. For "Mobile only" the desktop session still opens: login and `state-save` run there. The `Platforms:` line wins over the Platform field: it is the human's answer to Q2.
 - Browser conflict on open -> `playwright-cli -s=qa-<key> close 2>/dev/null`, then retry.
